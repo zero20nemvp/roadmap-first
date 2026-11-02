@@ -50,7 +50,7 @@ for (const d of ['sessions', 'intakes', 'plans', 'usage', 'mail']) mkdirSync(joi
 const client = new Anthropic()
 const accounts = auth(DATA)
 const page = brandPage(readFileSync(join(here, 'public', 'index.html'), 'utf8'), BRAND, COACH_NAME)
-// The kiosk kit (~/Code/kiosk-pattern), vendored beside the page
+// The kiosk kit (~/Code/kits/kiosk-pattern), vendored beside the page
 const assets: Record<string, [string, Buffer]> = {
   '/kiosk.js': ['text/javascript; charset=utf-8', readFileSync(join(here, 'public', 'kiosk.js'))],
   '/kiosk.css': ['text/css; charset=utf-8', readFileSync(join(here, 'public', 'kiosk.css'))],
