@@ -1,5 +1,5 @@
 /* The kiosk pattern (PATTERN.md): one full screen, one exchange at a time.
-   Taken from the Gist kiosk (~/Code/macmail/kiosk). Sizes are in design units (--u):
+   Taken from the Gist kiosk (~/Code/kits/macmail/kiosk). Sizes are in design units (--u):
    one point on a 1440x900 screen, scaled to fit. Retheme with mount({ theme }) or by overriding the tokens on .kiosk. */
 @import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300&family=JetBrains+Mono:wght@400&display=swap");
 

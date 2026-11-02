@@ -1,5 +1,5 @@
 // The kiosk pattern (PATTERN.md): one full screen, one exchange at a time.
-// Taken from the Gist kiosk (~/Code/macmail/kiosk): its phases, its motion and its constants.
+// Taken from the Gist kiosk (~/Code/kits/macmail/kiosk): its phases, its motion and its constants.
 //
 //   import { mount } from './kiosk.js'
 //   const k = mount({ ask: async (text, out) => { out.write('…') } })
