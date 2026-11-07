@@ -7,7 +7,16 @@ export const STATUSES: Status[] = ['Reached', 'Next', 'Planned', 'Delayed']
 export type Problem = { id: string; text: string }
 /** What the customer does about a problem today. `pays` marks a workaround they already pay for. */
 export type Workaround = { id: string; problem: string; text: string; pays?: string }
-export type Job = { id: string; when: string; want: string; so: string; from?: string }
+/** A job's AI fit as the coach's rubric judged it (app/fit.ts): the founder's answers, the verdict and its fixed notes. */
+export type JobFit = {
+  verdict: 'fit' | 'adapt' | 'open' | 'poor'
+  ai: 'fit' | 'adapt' | 'open' | 'poor'
+  build: 'fit' | 'adapt' | 'open' | 'poor'
+  notes: string[]
+  answers: { input: string; work: string; mistake: string; check: string; shape: string }
+  words?: string
+}
+export type Job = { id: string; when: string; want: string; so: string; from?: string; fit?: JobFit }
 export type Feature = { id: string; job: string; name: string }
 export type Story = { id: string; feature: string; text: string; done: string }
 /** One waypoint. `completes` names the jobs it makes doable end to end; `stories` what ships in it. */

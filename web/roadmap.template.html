@@ -50,6 +50,7 @@ p{margin:0}
   border-radius:2px 2px 6px 2px;min-width:0}
 .note::before{content:"";position:absolute;inset:0 0 auto 0;height:12px;background:rgba(0,0,0,.05)}
 .note .tag{font:600 11px/1 var(--f-mono);letter-spacing:.06em;opacity:.7;display:block;margin-bottom:6px}
+.note .fit{display:block;margin-top:8px;font-size:12px;line-height:1.35;opacity:.75}
 .note.y{--c:var(--yellow)} .note.o{--c:var(--orange)} .note.b{--c:var(--blue)} .note.p{--c:var(--pink)} .note.g{--c:var(--green)}
 .note.out{opacity:.55}
 .note .paid{display:inline-block;margin-top:8px;font:600 11px/1.3 var(--f-mono);background:var(--note-ink);color:var(--yellow);padding:4px 6px;border-radius:3px}
@@ -479,7 +480,7 @@ $("#wall-h").textContent = `${word(R.jobs.length)} job${R.jobs.length === 1 ? ""
 $("#wallgrid").style.setProperty("--cols", Math.min(Math.max(R.jobs.length, 1), 6));
 $("#wallgrid").innerHTML = R.jobs.map((j, i) => `
   <div class="col">
-    <div class="note y" style="--r:${tilt(i)}deg">${j.gz ? '<span class="dot" title="Ground Zero’s job"></span>' : ""}<span class="tag">${esc(j.id)}</span>${esc(j.text)}</div>
+    <div class="note y" style="--r:${tilt(i)}deg">${j.gz ? '<span class="dot" title="Ground Zero’s job"></span>' : ""}<span class="tag">${esc(j.id)}${j.fit ? ` · AI ${esc(j.fit.verdict.toUpperCase())}` : ""}</span>${esc(j.text)}${j.fit?.notes.length ? `<span class="fit">${j.fit.notes.map(esc).join("; ")}</span>` : ""}</div>
     ${R.features.filter(f => f.job === j.id).map((f, k) => `<div class="note b${f.release !== "GZ" ? " out" : ""}" style="--r:${tilt(i + k + 3)}deg"><span class="tag">${esc(f.id)} · ${esc((relName(f.release) || "not planned").toUpperCase())}</span>${esc(f.name)}</div>`).join("")}
   </div>`).join("") || `<p class="empty">No jobs on the wall yet.</p>`;
 

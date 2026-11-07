@@ -21,6 +21,18 @@
         "app/coach.ts"
       ],
       "verify": "cd app && node --test --test-name-pattern='ground zero' coach.spec.ts"
+    },
+    {
+      "axiom": "AX-ROADMAP-FIRST-00073",
+      "kind": "hard",
+      "statement": "EACH JOB IS JUDGED FOR AI FIT FROM THE FOUNDER'S ANSWERS BY A FIXED RUBRIC; THE COACH NEVER GIVES A VERDICT OF ITS OWN (2026-11-07, db). Step 4 of the coach, after jobs: for each job the coach asks, one question per turn, what the workaround's work starts from (language, data, physical), what is decided or done (judgement, rules, hands), what a mistake costs (cheap, reversible, harmful), who sees the result before it counts (customer, nobody) and what using it looks like (workflow, media, device); unknown parks a question. app/fit.ts turns the answers into fit, adapt, open or poor, the worse of ai and build, with fixed notes: a harmful mistake nobody checks adapts to a person approving first; the same steps every time or work by hand is poor for AI; media adapts behind a port; a device app is poor for ilxr. The table is held once, in app/fit.cases.json, which ground's ilx runs against its own roadmap::fit. The verdict is said back in the rubric's words; the founder may correct an answer, never be argued into a verdict, and still chooses Ground Zero, which the coach questions once when its job does not fit. The flight-plan cut adds a story for each adapt note. Keeps AX-ROADMAP-FIRST-00043.",
+      "code": [
+        "app/fit.ts",
+        "app/fit.cases.json",
+        "app/coach.ts"
+      ],
+      "witness": "app/fit.spec.ts",
+      "verify": "cd app && out=$(node --test --test-name-pattern='^fit:' fit.spec.ts coach.spec.ts 2>&1); rc=$?; echo \"$out\" | grep -qE '^ℹ pass [1-9][0-9]*$' && echo \"$out\" | grep -qE '^ℹ fail 0$' && [ $rc -eq 0 ]"
     }
   ]
 }

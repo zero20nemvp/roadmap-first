@@ -89,15 +89,21 @@ const counts = wall => { const w = liveWall(wall); return [[w.problems, 'problem
   .filter(([a]) => a.length).map(([a, n]) => `${a.length} ${n === 'parked' ? n : n + (a.length > 1 ? 's' : '')}`).join(' · ') }
 const hasWall = () => !!(state && (state.wall.product?.name || counts(state.wall)))
 
+/** The steps by name, as coach.ts numbers them: the last one before done, fit, and ground zero. */
+const LAST = 6, FIT = 4, GROUND_ZERO = 6
+/** A job's verdict as one line: "fit", or "adapt · a person approves…". */
+const fitLine = f => [f.verdict, ...f.notes].join(' · ')
+
 function status() {
   if (!state) return ''
   if (state.contacted && state.done) return state.plan ? 'enter to walk your roadmap · /roadmap for the report · /new to start again' : 'enter to see your roadmap · /new to start again'
-  if (state.done) return 'the four steps are done · your report is next'
+  if (state.done) return 'every step is done · your report is next'
   const c = counts(state.wall)
   const gz = argued()
-  const where = state.step === 0 ? 'getting started' : `step ${state.step} of 5 · ${state.steps[state.step].toLowerCase()}`
+  const where = state.step === 0 ? 'getting started' : `step ${state.step} of ${LAST} · ${state.steps[state.step].toLowerCase()}`
   const team = state.team?.length > 1 ? `team · ${state.team.join(', ')}` : ''
-  if (state.step === 5) return [team, where, gz.job ? `${gz.job.id} · ${gz.kept.length} kept · ${gz.later.length} later${gz.open.length ? ` · ${gz.open.length} to argue` : ''}` : 'which job first?', '/wall'].filter(Boolean).join(' · ')
+  if (state.step === FIT) { const n = liveWall(state.wall).jobs.length, d = Object.keys(state.fits || {}).length; return [team, where, `${d} of ${n} job${n > 1 ? 's' : ''} assessed`, '/wall'].filter(Boolean).join(' · ') }
+  if (state.step === GROUND_ZERO) return [team, where, gz.job ? `${gz.job.id} · ${gz.kept.length} kept · ${gz.later.length} later${gz.open.length ? ` · ${gz.open.length} to argue` : ''}` : 'which job first?', '/wall'].filter(Boolean).join(' · ')
   return [team, where, c, hasWall() ? '/wall' : ''].filter(Boolean).join(' · ')
 }
 
@@ -142,10 +148,11 @@ function openWall(k, at = 0) {
   for (const x of w.problems) items.push({ id: x.id, title: `${x.id} · problem`, stamp: 'step 1', text: x.text, dot: 'var(--bad)' })
   for (const x of w.workarounds) items.push({ id: x.id, title: `${x.id} · workaround for ${x.problem}`, stamp: 'step 2', text: x.text + (x.pays ? ` · pays ${x.pays}` : ''), dot: 'var(--warn)' })
   for (const x of w.jobs) items.push({ id: x.id, title: `${x.id} · job${x.from ? ' from ' + x.from : ''}`, stamp: 'step 3', text: `When ${x.when}, I want ${x.want}, so ${x.so}.`, dot: 'var(--mine)' })
-  for (const x of w.features) items.push({ id: x.id, title: `${x.id} · feature for ${x.job}`, stamp: 'step 4', text: x.name, dot: 'var(--live)' })
+  for (const x of w.jobs) if (state.fits?.[x.id]) items.push({ title: `${x.id} · fit`, stamp: 'step 4', text: fitLine(state.fits[x.id]), dot: state.fits[x.id].verdict === 'fit' ? 'var(--live)' : state.fits[x.id].verdict === 'poor' ? 'var(--bad)' : 'var(--warn)' })
+  for (const x of w.features) items.push({ id: x.id, title: `${x.id} · feature for ${x.job}`, stamp: 'step 5', text: x.name, dot: 'var(--live)' })
   for (const x of w.unknowns) items.push({ id: x.id, title: `${x.id} · parked to test`, text: x.text, dot: 'var(--faint)' })
   const gz = argued()
-  if (gz.job) items.push({ title: `Ground Zero · ${gz.job.id}`, stamp: gz.month ? `step 5 · ${monthName(gz.month)}` : 'step 5', dot: 'var(--mine)', text: [
+  if (gz.job) items.push({ title: `Ground Zero · ${gz.job.id}`, stamp: gz.month ? `step 6 · ${monthName(gz.month)}` : 'step 6', dot: 'var(--mine)', text: [
     gz.kept.length ? `Keeps ${gz.kept.map(f => f.name).join(', ')}.` : '',
     gz.later.length ? `Later: ${gz.later.map(f => f.name).join(', ')}.` : '',
     gz.open.length ? `Still to argue: ${gz.open.map(f => f.name).join(', ')}.` : '',
@@ -195,7 +202,7 @@ async function openConversations(k, at = 0) {
   try { const r = await fetch('/api/conversations'); list = await r.json(); if (!r.ok) throw new Error(list.error) } catch (e) { return k.note('err', e.message) }
   const items = list.conversations.filter(c => !c.trashed).map(c => ({
     id: c.id, title: (c.product || 'not named yet') + (c.id === state?.id ? ' · open now' : ''), stamp: when(c.updated),
-    text: c.done ? 'finished · your roadmap is ready' : c.step === 0 ? 'just started' : `step ${c.step} of 5 · ${c.stepName.toLowerCase()}`,
+    text: c.done ? 'finished · your roadmap is ready' : c.step === 0 ? 'just started' : `step ${c.step} of ${LAST} · ${c.stepName.toLowerCase()}`,
     dot: c.id === state?.id ? 'var(--mine)' : c.done ? 'var(--live)' : 'var(--dim)',
   }))
   if (!items.length) return k.note('said', 'No conversations yet: say what you’re building.')
@@ -347,6 +354,7 @@ function showRoadmap(k, { at = 0 } = {}) {
   if (w.problems.length) steps.push({ title: 'the problems your customer has', items: w.problems.map(x => ({ title: x.id, text: x.text, dot: 'var(--bad)' })) })
   if (w.workarounds.length) steps.push({ title: 'what they do about them today', items: w.workarounds.map(x => ({ title: `${x.id} · for ${x.problem}`, stamp: x.pays ? `pays ${x.pays}` : '', text: x.text, dot: 'var(--warn)' })) })
   if (w.jobs.length) steps.push({ title: 'the jobs they’re really trying to get done', items: w.jobs.map(x => ({ title: `When ${x.when}`, text: `I want ${x.want}, so ${x.so}.`, dot: 'var(--mine)' })) })
+  if (Object.keys(state.fits || {}).length) steps.push({ title: 'how each fits an ai-first product', items: w.jobs.filter(x => state.fits?.[x.id]).map(x => ({ title: `${x.id} · I want ${x.want}`, stamp: state.fits[x.id].verdict, text: cap(state.fits[x.id].notes.join('. ') || 'a model can do this work, and ilxr can run it') + '.', dot: state.fits[x.id].verdict === 'fit' ? 'var(--live)' : state.fits[x.id].verdict === 'poor' ? 'var(--bad)' : 'var(--warn)' })) })
   if (w.features.length) steps.push({ title: 'what your product needs to do them', items: w.features.map(x => ({ title: `${x.id} · for ${x.job}`, text: x.name, dot: 'var(--live)' })) })
   const gz = argued()
   if (gz.job && (gz.kept.length || gz.later.length)) steps.push({ title: `argued down · what ground zero keeps for ${gz.job.id}`, items: [...gz.kept, ...gz.later].map(f => ({

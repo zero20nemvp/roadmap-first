@@ -1,8 +1,9 @@
-# The coach: steps 1–5 as a conversation
+# The coach: steps 1–6 as a conversation
 
-A web app that runs the first five steps of the v2 workshop (problems → workarounds → jobs → features, then Ground Zero argued down) as a consultative, Socratic conversation. Founders need only a browser and the link: **https://roadmap.zero2one.ee**
+A web app that runs the first six steps of the v2 workshop (problems → workarounds → jobs → fit → features, then Ground Zero argued down) as a consultative, Socratic conversation. Founders need only a browser and the link: **https://roadmap.zero2one.ee**
 
 - `coach.ts`: the method (system prompt), the tools Claude records the wall with, and the gates between steps. Pure; `npm test` runs `coach.spec.ts`.
+- `fit.ts`: the AI-fit rubric (step 4), and `fit.cases.json`, its table, which ground's ilx runs too. Pure; `fit.spec.ts`.
 - `auth.ts`: accounts by emailed code (see below). Pure plus files; `auth.spec.ts`.
 - `team.ts`: team mode, `/team` (see below): members, join codes, the named turn lock, polling, each member's end. Pure plus files; `team.spec.ts`.
 - `server.ts`: one Node process, no framework. It streams each reply, applies tool calls, stores each conversation as JSON, and enforces the limits.
@@ -25,11 +26,15 @@ A founding team shares one conversation, each member on their own laptop or phon
 - **Per member:** trash and `/conversations` are per account: a member trashing the conversation only sets their copy aside. At the end each member gives their own name and consent (`contacts`, by account); the first to finish stands for the conversation (`contact`). The intake is one per conversation and lists `members`; the roadmap page names everyone who finished. Emails 01–04 and the facilitator's note go per member, each with their own log (`data/mail/<id>.<account>.json`) and their own stop link (`/stop/<id>/<account>`). The admin page shows a team's members, each with their end and emails.
 - **Caps** stay per conversation: a team shares one conversation's 80 turns and the day's spend.
 
-## Ground Zero, argued down (step 5)
+## Fit (step 4)
+
+After the jobs, the coach judges each one for an AI-first product: one built from an ILX model and run on ilxr, where a model does the work the workaround does today (AX-ROADMAP-FIRST-00072, 00073). For each job it asks, one question per turn, what the work starts from, what is decided or done, what a mistake costs, who sees the result before it counts, and what using it looks like, and records each answer with `assess` as it comes. It never judges: `fit.ts` turns the answers into **fit**, **adapt**, **open** or **poor** (the worse of the AI side and the build side) with fixed notes, such as "a person approves what the model did before it counts", and the coach says that back in those words. A founder who can't say parks the question as `unknown`: an unknown cost reads as harmful and an unknown checker as nobody, so the safe adaptation is suggested; an unknown kind of work leaves the job **open**, to test with customers. The status line counts the jobs assessed; `/wall`, the tour and the roadmap website show each verdict. An adapt note becomes a feature to ask about at step 5 and a story in the flight plan; at step 6 the coach questions a Ground Zero job that doesn't fit, once, and the founder still decides. The server sends each verdict in the view as `fits`; the page never works one out.
+
+## Ground Zero, argued down (step 6)
 
 After the features, the founder decides what gets built and sold first. They pick one job (`choose_job`); the coach steers toward one drawn from a workaround the customer already pays for. Then it says, out loud, "I'm now the visiting table", and argues each feature of that job, one per turn: could they still get the job done, and still pay, without it? It pushes back once on a keep that sounds like habit; the founder has the last word, and `decide` records keep or later with their reason. Then they name the month it could be in someone's hands (`set_month`). The step is done when every feature of the job is argued, at least one is kept, and the month is set. Features of other jobs go to later releases. The status line counts kept, later and still to argue; `/wall`, the tour at the end and the roadmap website (*Argue it down*) show the decisions with the reasons, and the intake carries them as `argued` for the report run. Trashing Ground Zero's job opens the step again.
 
-Done is step 6. Conversations from before this step moved their end there when they're loaded.
+Done is step 7. Conversations from before this step, or from before Fit, move their end there when they're loaded; one still going steps back to Fit, whose questions it was never asked.
 
 ## The flight plan at the end
 

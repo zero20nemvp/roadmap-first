@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { readFileSync } from 'node:fs'
 import { check } from '../web/report.ts'
 import { renderRoadmap } from '../web/roadmap.ts'
-import { apply, CUT_SCHEMA, cutPrompt, emptyWall, fromCut, gaps, live, migrate, settle, summary, toReport, TOOLS, trash, untrash } from './coach.ts'
+import { apply, CUT_SCHEMA, CUT_SYSTEM, cutPrompt, DONE, emptyWall, FIT, FEATURES, fromCut, gaps, GROUND_ZERO, jobFit, live, migrate, settle, summary, SYSTEM, toReport, TOOLS, trash, untrash } from './coach.ts'
 
 test('the end of a conversation renders as the roadmap website, in v2 words only', () => {
   const template = readFileSync(new URL('../web/roadmap.template.html', import.meta.url), 'utf8')
@@ -54,8 +54,15 @@ function walked() {
   apply(w, 'add_problem', { text: 'The platform keeps the guest list' })
   apply(w, 'add_workaround', { problem: 'P1', text: 'Pay a big platform and export what they allow', pays: '10% per ticket' })
   apply(w, 'add_job', { when: 'I announce an event', want: 'to sell tickets', so: 'I keep the buyers', from: 'W1' })
+  assess(w, 'J1')
   apply(w, 'add_feature', { job: 'J1', name: 'Ticket checkout' })
   return w
+}
+
+const FITS = { input: 'language', work: 'judgement', mistake: 'cheap', check: 'customer', shape: 'workflow' }
+/** Answers every fit question for a job at once: a job that fits, unless told otherwise. */
+function assess(w: ReturnType<typeof emptyWall>, job: string, answers: Partial<typeof FITS> = {}) {
+  return apply(w, 'assess', { job, ...FITS, ...answers, words: null })
 }
 
 test('steps open in order, and only when the one before is done', () => {
@@ -71,9 +78,13 @@ test('steps open in order, and only when the one before is done', () => {
   assert.deepEqual(gaps(w, 3), ['J1 needs all three parts: when, want and so.'])
   assert.equal(apply(w, 'go_to_step', { step: 4 }).ok, false)
   apply(w, 'revise', { id: 'J1', text: null, when: null, want: 'to check them in', so: null, pays: null })
-  assert.equal(apply(w, 'go_to_step', { step: 5 }).ok, false, 'a job with no feature holds the end')
+  assert.equal(apply(w, 'go_to_step', { step: FIT }).ok, true)
+  assert.equal(apply(w, 'go_to_step', { step: FEATURES }).ok, false, 'a job not assessed holds the features')
+  assess(w, 'J1')
+  assert.equal(apply(w, 'go_to_step', { step: FEATURES }).ok, true)
+  assert.equal(apply(w, 'go_to_step', { step: GROUND_ZERO }).ok, false, 'a job with no feature holds the end')
   apply(w, 'add_feature', { job: 'J1', name: 'QR scan' })
-  assert.equal(apply(w, 'go_to_step', { step: 5 }).ok, true)
+  assert.equal(apply(w, 'go_to_step', { step: GROUND_ZERO }).ok, true)
   assert.equal(apply(w, 'go_to_step', { step: 2 }).ok, true, 'going back is always allowed')
 })
 
@@ -135,14 +146,14 @@ test('the coach, the gates and the report see only what is not in the trash', ()
 
 test('a wall the founder changes steps back to the first step that is open again', () => {
   const w = walked()
-  apply(w, 'go_to_step', { step: 5 })
-  assert.equal(w.step, 5)
+  apply(w, 'go_to_step', { step: GROUND_ZERO })
+  assert.equal(w.step, GROUND_ZERO)
   trash(w, 'F1')
   settle(w)
-  assert.equal(w.step, 4)
+  assert.equal(w.step, FEATURES)
   untrash(w, 'F1')
   settle(w)
-  assert.equal(w.step, 4, 'moving on again is the coach\'s, with the founder')
+  assert.equal(w.step, FEATURES, 'moving on again is the coach\'s, with the founder')
 })
 
 test('revise clears a price with an empty string', () => {
@@ -179,29 +190,30 @@ test('ground zero: one job, every feature argued with a reason, at least one kep
   const w = walked()
   apply(w, 'add_feature', { job: 'J1', name: 'Accounts' })
   apply(w, 'add_job', { when: 'the doors open', want: 'to check guests in', so: 'the queue moves', from: null })
+  assess(w, 'J2')
   apply(w, 'add_feature', { job: 'J2', name: 'QR scan' })
-  assert.ok(apply(w, 'go_to_step', { step: 5 }).ok)
-  assert.equal(apply(w, 'go_to_step', { step: 6 }).ok, false, 'not argued yet')
-  assert.match(gaps(w, 5)[0], /not chosen/)
+  assert.ok(apply(w, 'go_to_step', { step: GROUND_ZERO }).ok)
+  assert.equal(apply(w, 'go_to_step', { step: DONE }).ok, false, 'not argued yet')
+  assert.match(gaps(w, GROUND_ZERO)[0], /not chosen/)
   assert.equal(apply(w, 'choose_job', { job: 'J9' }).ok, false)
   assert.ok(apply(w, 'choose_job', { job: 'J1' }).ok)
-  assert.equal(gaps(w, 5).length, 3, 'F1 and F2 to argue, and the month')
+  assert.equal(gaps(w, GROUND_ZERO).length, 3, 'F1 and F2 to argue, and the month')
   assert.equal(apply(w, 'decide', { feature: 'F3', keep: true, reason: 'x' }).ok, false, 'F3 is another job’s')
   assert.equal(apply(w, 'decide', { feature: 'F2', keep: false, reason: '' }).ok, false, 'a reason is needed')
   assert.ok(apply(w, 'decide', { feature: 'F2', keep: false, reason: 'they buy as guests the first time' }).ok)
   assert.ok(apply(w, 'decide', { feature: 'F1', keep: false, reason: 'testing' }).ok)
-  assert.match(gaps(w, 5).join(' '), /keeps no feature/)
+  assert.match(gaps(w, GROUND_ZERO).join(' '), /keeps no feature/)
   apply(w, 'decide', { feature: 'F1', keep: true, reason: 'no checkout, no sale' })
   assert.equal(apply(w, 'set_month', { month: '2001-01' }).ok, false, 'in the past')
   assert.equal(apply(w, 'set_month', { month: 'soon' }).ok, false)
   assert.ok(apply(w, 'set_month', { month: '2099-03' }).ok)
-  assert.deepEqual(gaps(w, 5), [])
+  assert.deepEqual(gaps(w, GROUND_ZERO), [])
   assert.match(summary(w), /F2 later: they buy as guests/)
-  assert.ok(apply(w, 'go_to_step', { step: 6 }).ok)
+  assert.ok(apply(w, 'go_to_step', { step: DONE }).ok)
   // trashing ground zero's job takes its features with it, and opens the steps again
   trash(w, 'J1'); settle(w)
-  assert.equal(w.step, 5)
-  assert.match(gaps(w, 5)[0], /not chosen/)
+  assert.equal(w.step, GROUND_ZERO)
+  assert.match(gaps(w, GROUND_ZERO)[0], /not chosen/)
 })
 
 test('ground zero as argued holds the cut', () => {
@@ -231,8 +243,75 @@ test('ground zero argued down shows on the roadmap website, in the founder’s w
 test('a wall from before ground zero was argued keeps its end', () => {
   const old = walked() as Partial<ReturnType<typeof walked>>
   delete old.groundZero
+  delete old.fit
   old.step = 5 as never
   const w = migrate(old as ReturnType<typeof walked>)
-  assert.equal(w.step, 6)
+  assert.equal(w.step, DONE)
   assert.deepEqual(w.groundZero, { job: null, month: null, argued: {} })
+  assert.deepEqual(w.fit, {})
+})
+
+test('fit: a wall from before fit keeps its end, and one still going steps back to fit', () => {
+  const done = walked() as Partial<ReturnType<typeof walked>>
+  delete done.fit
+  done.step = 6 as never
+  assert.equal(migrate(done as ReturnType<typeof walked>).step, DONE, 'finished stays finished')
+  const going = walked() as Partial<ReturnType<typeof walked>>
+  delete going.fit
+  going.step = 5 as never // ground zero, before fit
+  const w = migrate(going as ReturnType<typeof walked>)
+  assert.equal(w.step, FIT, 'its job was never assessed')
+  const early = walked() as Partial<ReturnType<typeof walked>>
+  delete early.fit
+  early.step = 2 as never
+  assert.equal(migrate(early as ReturnType<typeof walked>).step, 2, 'before fit, nothing moves')
+})
+
+test('fit: every job is assessed before the features, one answer at a time', () => {
+  const w = emptyWall()
+  apply(w, 'add_job', { when: 'a reply comes in', want: 'to answer it well', so: 'the lead books', from: null })
+  assert.match(gaps(w, FIT)[0], /J1 fit: still to ask input .* shape/)
+  assert.ok(apply(w, 'assess', { job: 'J1', input: 'language', work: null, mistake: null, check: null, shape: null, words: 'they read every reply' }).ok)
+  assert.match(gaps(w, FIT)[0], /still to ask work/)
+  assert.doesNotMatch(gaps(w, FIT)[0], /input/)
+  assert.equal(apply(w, 'assess', { job: 'J1', input: 'telepathy', work: null, mistake: null, check: null, shape: null, words: null }).ok, false, 'only the rubric\'s values')
+  assert.equal(apply(w, 'assess', { job: 'J9', ...FITS, words: null }).ok, false)
+  const r = apply(w, 'assess', { job: 'J1', input: null, work: 'judgement', mistake: 'harmful', check: 'nobody', shape: 'workflow', words: 'a wrong reply loses the client' })
+  assert.ok(r.ok && r.note.includes('adapt: a person approves what the model did before it counts'), 'the verdict is the rubric\'s, in its words')
+  assert.deepEqual(gaps(w, FIT), [])
+  assert.equal(jobFit(w, 'J1')!.verdict, 'adapt')
+  assert.equal(w.fit.J1.words, 'they read every reply / a wrong reply loses the client')
+})
+
+test('fit: the verdict reaches the wall, the cut and the report; a trashed job takes it out of sight', () => {
+  const w = walked()
+  apply(w, 'add_job', { when: 'a show sells out', want: 'to open a waitlist', so: 'no sale is lost', from: null })
+  assess(w, 'J2', { mistake: 'harmful', check: 'nobody' })
+  assert.match(summary(w), /J1 job[^\n]*\n  fit: fit\n/)
+  assert.match(summary(w), /fit: adapt: a person approves/)
+  assert.match(cutPrompt(w), /fit: adapt: a person approves/)
+  assert.match(CUT_SYSTEM, /adapt note/)
+  const r = toReport(w, { name: 'Sam', email: 'sam@example.com' })
+  assert.equal(r.jobs[1].fit?.verdict, 'adapt')
+  assert.deepEqual(r.jobs[1].fit?.answers, { ...FITS, mistake: 'harmful', check: 'nobody' })
+  trash(w, 'J2')
+  assert.equal(toReport(w, { name: 'Sam', email: 'sam@example.com' }).jobs.length, 1)
+  assert.equal(live(w).fit.J2, undefined)
+  assert.ok(w.fit.J2, 'kept on the wall, for when it comes back')
+})
+
+test('fit: the coach is told it never judges fit itself', () => {
+  assert.match(SYSTEM, /You never judge fit yourself/)
+  assert.match(SYSTEM, /4\. Fit:/)
+  assert.match(SYSTEM, /6\. Ground Zero/)
+})
+
+test('fit: the roadmap website shows each job’s verdict and notes', () => {
+  const template = readFileSync(new URL('../web/roadmap.template.html', import.meta.url), 'utf8')
+  const w = walked()
+  apply(w, 'assess', { job: 'J1', input: null, work: null, mistake: 'harmful', check: 'nobody', shape: null, words: null })
+  const { report } = fromCut(w, { pitch: 'p', stories: [{ id: 'S1', feature: 'F1', text: 'A buyer can pay', done: 'a payment lands' }], releases: [{ id: 'GZ', month: '2099-03', completes: ['J1'], stories: ['S1'], price: null }] }, { name: 'A', email: 'a@x.io' })
+  const html = renderRoadmap(template, report, {}, '')
+  assert.match(html, /"fit":\{"verdict":"adapt","notes":\["a person approves what the model did before it counts"\]\}/)
+  assert.match(html, /AI \$\{esc\(j\.fit\.verdict\.toUpperCase\(\)\)\}/)
 })

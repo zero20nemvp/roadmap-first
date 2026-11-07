@@ -100,7 +100,7 @@ export function roadmapView(r: Report, x: RoadmapExtras = {}) {
       features: r.features.length, stories: r.stories.length, releases: r.releases.length,
     },
     problems,
-    jobs: r.jobs.map(j => ({ id: j.id, text: jobText(j.id), gz: gzJobs.has(j.id) })),
+    jobs: r.jobs.map(j => ({ id: j.id, text: jobText(j.id), gz: gzJobs.has(j.id), ...(j.fit ? { fit: { verdict: j.fit.verdict, notes: j.fit.notes } } : {}) })),
     features: r.features.map(f => ({ id: f.id, job: f.job, name: f.name, release: featureRelease(f.id) })),
     releases,
     stories: gzStories.map(s => ({ id: s.id, featureId: s.feature, feature: feature.get(s.feature)?.name ?? s.feature, text: s.text, done: s.done })),

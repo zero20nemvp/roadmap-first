@@ -12,7 +12,7 @@ import nodemailer from 'nodemailer'
 import type { Report } from '../web/report.ts'
 import { renderRoadmap } from '../web/roadmap.ts'
 import { type Account, auth, clearCookie, normalEmail, readCookie, setCookie, validEmail } from './auth.ts'
-import { apply, CUT_SCHEMA, CUT_SYSTEM, cutPrompt, DONE, emptyWall, fromCut, GREETING, groundZero, live, migrate, settle, STEP_NAMES, summary, SYSTEM, toReport, TOOLS, trash, untrash, type Cut, type Wall } from './coach.ts'
+import { apply, CUT_SCHEMA, CUT_SYSTEM, cutPrompt, DONE, emptyWall, fromCut, GREETING, groundZero, jobFit, live, migrate, settle, STEP_NAMES, summary, SYSTEM, toReport, TOOLS, trash, untrash, type Cut, type Wall } from './coach.ts'
 import { codeEmail, due, type Email, facilitatorEmail, type MailLog, parseTemplate, seriesEmail, SERIES, type Template } from './mail.ts'
 import QRCode from 'qrcode'
 import { brandPage, loadBrand } from './brand.ts'
@@ -141,6 +141,8 @@ function view(s: Session, who: Account | null) {
     id: s.id, step: s.wall.step, steps: STEP_NAMES, wall: s.wall, chat: s.chat, done: s.wall.step === DONE, trashed: trashedFor(s, who),
     contacted: !!mineEnd, consent: !!mineEnd?.consent, plan: s.contact ? readPlan(s.id) : null,
     team: isTeam(s) ? s.members!.map(nameOf) : null, answering, v: version(s.rev ?? 0, answering),
+    // each assessed job's verdict, as the rubric gives it: the page shows it and never works it out
+    fits: Object.fromEntries(live(s.wall).jobs.flatMap(j => { const f = jobFit(s.wall, j.id); return f ? [[j.id, f]] : [] })),
   }
 }
 
