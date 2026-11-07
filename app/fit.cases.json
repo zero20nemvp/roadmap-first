@@ -1,85 +1,95 @@
 {
-  "about": "The AI-fit rubric, once: answers about a job's workaround in, a verdict out. app/fit.spec.ts runs these against fit() in app/fit.ts, and ground's ilx runs the same file against roadmap::fit (fit_matches_the_coach), so the two can never say different things. Verdicts order fit < adapt < open < poor; a job's verdict is the worse of ai and build.",
+  "about": "The fit rubric, once: answers about a job's workaround in, a fit out. app/fit.spec.ts runs these against fit() in app/fit.ts, and ground's ilx runs the same file against roadmap::fit (fit_matches_the_coach), so the two can never say different things. An ILX app and an AI-first app are one thing (AX-AGENTICS-00291): the verdict (fit < adapt < open < poor) says whether the job can be one; model says what a model does in it at run time, a note and never a verdict.",
   "cases": [
     {
-      "name": "a person reads messages and decides: a model can do it",
+      "name": "a person reads messages and decides: a model does the work",
       "answers": { "input": "language", "work": "judgement", "mistake": "cheap", "check": "nobody", "shape": "workflow" },
-      "expect": { "verdict": "fit", "ai": "fit", "build": "fit", "notes": [] }
+      "expect": { "verdict": "fit", "model": "does", "notes": [] }
     },
     {
       "name": "judgement over forms and numbers fits as well",
       "answers": { "input": "data", "work": "judgement", "mistake": "reversible", "check": "nobody", "shape": "workflow" },
-      "expect": { "verdict": "fit", "ai": "fit", "build": "fit", "notes": [] }
+      "expect": { "verdict": "fit", "model": "does", "notes": [] }
     },
     {
       "name": "a harmful mistake nobody checks: a person approves first",
       "answers": { "input": "language", "work": "judgement", "mistake": "harmful", "check": "nobody", "shape": "workflow" },
-      "expect": { "verdict": "adapt", "ai": "adapt", "build": "fit", "notes": ["a person approves what the model did before it counts"] }
+      "expect": { "verdict": "adapt", "model": "does", "notes": ["a person approves what the model did before it counts"] }
     },
     {
       "name": "a harmful mistake the customer checks anyway fits",
       "answers": { "input": "language", "work": "judgement", "mistake": "harmful", "check": "customer", "shape": "workflow" },
-      "expect": { "verdict": "fit", "ai": "fit", "build": "fit", "notes": [] }
+      "expect": { "verdict": "fit", "model": "does", "notes": [] }
     },
     {
       "name": "not knowing what a mistake costs is read as the worst case",
       "answers": { "input": "language", "work": "judgement", "mistake": "unknown", "check": "nobody", "shape": "workflow" },
-      "expect": { "verdict": "adapt", "ai": "adapt", "build": "fit", "notes": ["a person approves what the model did before it counts"] }
+      "expect": { "verdict": "adapt", "model": "does", "notes": ["a person approves what the model did before it counts"] }
     },
     {
       "name": "not knowing who checks is read as nobody",
       "answers": { "input": "language", "work": "judgement", "mistake": "harmful", "check": "unknown", "shape": "workflow" },
-      "expect": { "verdict": "adapt", "ai": "adapt", "build": "fit", "notes": ["a person approves what the model did before it counts"] }
+      "expect": { "verdict": "adapt", "model": "does", "notes": ["a person approves what the model did before it counts"] }
     },
     {
-      "name": "the same steps every time: plain software, no work for a model",
+      "name": "the same steps every time is still an ILX app: no model does work in it",
       "answers": { "input": "data", "work": "rules", "mistake": "cheap", "check": "customer", "shape": "workflow" },
-      "expect": { "verdict": "poor", "ai": "poor", "build": "fit", "notes": ["plain software does this the same way every time: there is no work in it for a model"] }
+      "expect": { "verdict": "fit", "model": "none", "notes": ["the same steps every time: the app does it by its rules, and no model does work in it"] }
     },
     {
-      "name": "work done by hand: a model can only help around it",
+      "name": "rules that do harm need no approval: no model decides them",
+      "answers": { "input": "data", "work": "rules", "mistake": "harmful", "check": "nobody", "shape": "workflow" },
+      "expect": { "verdict": "fit", "model": "none", "notes": ["the same steps every time: the app does it by its rules, and no model does work in it"] }
+    },
+    {
+      "name": "work done by hand: the app keeps its records, a model helps around it",
       "answers": { "input": "physical", "work": "hands", "mistake": "reversible", "check": "customer", "shape": "workflow" },
-      "expect": { "verdict": "poor", "ai": "poor", "build": "fit", "notes": ["the work is done by hand: a model can help around it, not do it"] }
+      "expect": { "verdict": "fit", "model": "helps", "notes": ["the work is done by hand: the app keeps its records, and a model can help around it, not do it"] }
     },
     {
       "name": "physical input with judgement is still done by hand",
       "answers": { "input": "physical", "work": "judgement", "mistake": "cheap", "check": "nobody", "shape": "workflow" },
-      "expect": { "verdict": "poor", "ai": "poor", "build": "fit", "notes": ["the work is done by hand: a model can help around it, not do it"] }
+      "expect": { "verdict": "fit", "model": "helps", "notes": ["the work is done by hand: the app keeps its records, and a model can help around it, not do it"] }
     },
     {
-      "name": "not knowing what the work is leaves it open",
+      "name": "not knowing what the work is leaves the model's part open, not the app",
       "answers": { "input": "language", "work": "unknown", "mistake": "cheap", "check": "nobody", "shape": "workflow" },
-      "expect": { "verdict": "open", "ai": "open", "build": "fit", "notes": ["what the work is, is not known yet: test it with customers"] }
+      "expect": { "verdict": "fit", "model": "open", "notes": ["what the work is, is not known yet: test it with customers"] }
     },
     {
-      "name": "not knowing what the work starts from leaves it open",
-      "answers": { "input": "unknown", "work": "judgement", "mistake": "cheap", "check": "customer", "shape": "workflow" },
-      "expect": { "verdict": "open", "ai": "open", "build": "fit", "notes": ["what the work is, is not known yet: test it with customers"] }
+      "name": "not knowing what the work starts from leaves the model's part open",
+      "answers": { "input": "unknown", "work": "judgement", "mistake": "harmful", "check": "nobody", "shape": "workflow" },
+      "expect": { "verdict": "fit", "model": "open", "notes": ["what the work is, is not known yet: test it with customers"] }
     },
     {
       "name": "real-time or media: that part goes behind a port",
       "answers": { "input": "language", "work": "judgement", "mistake": "cheap", "check": "customer", "shape": "media" },
-      "expect": { "verdict": "adapt", "ai": "fit", "build": "adapt", "notes": ["the real-time or media part sits behind a port to an outside service"] }
+      "expect": { "verdict": "adapt", "model": "does", "notes": ["the real-time or media part sits behind a port to an outside service"] }
     },
     {
       "name": "an app on a device or offline does not run on ilxr",
       "answers": { "input": "language", "work": "judgement", "mistake": "cheap", "check": "customer", "shape": "device" },
-      "expect": { "verdict": "poor", "ai": "fit", "build": "poor", "notes": ["it lives on a device or offline: ilxr runs a service, not the app on the device"] }
+      "expect": { "verdict": "poor", "model": "does", "notes": ["it lives on a device or offline: ilxr runs a service, not the app on the device"] }
     },
     {
-      "name": "not knowing what using it looks like leaves the build open",
+      "name": "not knowing what using it looks like leaves it open",
       "answers": { "input": "language", "work": "judgement", "mistake": "cheap", "check": "customer", "shape": "unknown" },
-      "expect": { "verdict": "open", "ai": "fit", "build": "open", "notes": ["what using it looks like is not known yet: test it with customers"] }
+      "expect": { "verdict": "open", "model": "does", "notes": ["what using it looks like is not known yet: test it with customers"] }
     },
     {
-      "name": "both sides adapt: both notes, ai first",
+      "name": "an approval and a port: both notes, the model's first",
       "answers": { "input": "language", "work": "judgement", "mistake": "harmful", "check": "nobody", "shape": "media" },
-      "expect": { "verdict": "adapt", "ai": "adapt", "build": "adapt", "notes": ["a person approves what the model did before it counts", "the real-time or media part sits behind a port to an outside service"] }
+      "expect": { "verdict": "adapt", "model": "does", "notes": ["a person approves what the model did before it counts", "the real-time or media part sits behind a port to an outside service"] }
     },
     {
-      "name": "poor beats open: the worse of the two",
+      "name": "an approval on a device stays poor: the worse of the two",
+      "answers": { "input": "language", "work": "judgement", "mistake": "harmful", "check": "nobody", "shape": "device" },
+      "expect": { "verdict": "poor", "model": "does", "notes": ["a person approves what the model did before it counts", "it lives on a device or offline: ilxr runs a service, not the app on the device"] }
+    },
+    {
+      "name": "rules on an unknown surface: the model note, then the open one",
       "answers": { "input": "data", "work": "rules", "mistake": "cheap", "check": "nobody", "shape": "unknown" },
-      "expect": { "verdict": "poor", "ai": "poor", "build": "open", "notes": ["plain software does this the same way every time: there is no work in it for a model", "what using it looks like is not known yet: test it with customers"] }
+      "expect": { "verdict": "open", "model": "none", "notes": ["the same steps every time: the app does it by its rules, and no model does work in it", "what using it looks like is not known yet: test it with customers"] }
     }
   ]
 }

@@ -7,11 +7,14 @@ export const STATUSES: Status[] = ['Reached', 'Next', 'Planned', 'Delayed']
 export type Problem = { id: string; text: string }
 /** What the customer does about a problem today. `pays` marks a workaround they already pay for. */
 export type Workaround = { id: string; problem: string; text: string; pays?: string }
-/** A job's AI fit as the coach's rubric judged it (app/fit.ts): the founder's answers, the verdict and its fixed notes. */
+/**
+ * A job's fit as the coach's rubric judged it (app/fit.ts): whether it can be an ILX app, which is an
+ * AI-first app (AX-AGENTICS-00291), what a model does in it, the founder's answers and the fixed notes.
+ * `model` is absent from a report made before it replaced the old `ai`/`build` pair.
+ */
 export type JobFit = {
   verdict: 'fit' | 'adapt' | 'open' | 'poor'
-  ai: 'fit' | 'adapt' | 'open' | 'poor'
-  build: 'fit' | 'adapt' | 'open' | 'poor'
+  model?: 'does' | 'none' | 'helps' | 'open'
   notes: string[]
   answers: { input: string; work: string; mistake: string; check: string; shape: string }
   words?: string

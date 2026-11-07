@@ -313,5 +313,5 @@ test('fit: the roadmap website shows each job’s verdict and notes', () => {
   const { report } = fromCut(w, { pitch: 'p', stories: [{ id: 'S1', feature: 'F1', text: 'A buyer can pay', done: 'a payment lands' }], releases: [{ id: 'GZ', month: '2099-03', completes: ['J1'], stories: ['S1'], price: null }] }, { name: 'A', email: 'a@x.io' })
   const html = renderRoadmap(template, report, {}, '')
   assert.match(html, /"fit":\{"verdict":"adapt","notes":\["a person approves what the model did before it counts"\]\}/)
-  assert.match(html, /AI \$\{esc\(j\.fit\.verdict\.toUpperCase\(\)\)\}/)
+  assert.match(html, / · \$\{esc\(j\.fit\.verdict\.toUpperCase\(\)\)\}/)
 })
