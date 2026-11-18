@@ -63,6 +63,8 @@
 .kiosk .k-status.act{cursor:pointer}
 .kiosk .k-status.act:hover,.kiosk .k-status.act:focus-visible{color:var(--dim);outline:none}
 .kiosk .k-status:empty{display:none}
+/* A reply that ends in reading type: its last line's descenders reach the foot of its row, so the status line stands 16u lower, as Gist's does. Lists end in items with their own room. */
+.kiosk .k-rows:has(> .k-row:last-child) + .k-status{margin-top:calc(42*var(--u))}
 
 /* Condense (KioskView.swift:260-282): each row waits as a soft band, then comes out of it */
 .kiosk .k-row{position:relative;white-space:pre;font-size:calc(var(--fs)*var(--u));line-height:calc(var(--lh)*var(--u));height:calc(var(--lh)*var(--u));letter-spacing:calc(-.3*var(--u))}
