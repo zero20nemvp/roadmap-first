@@ -423,7 +423,7 @@ export const TOOLS = [
   {
     name: 'assess', ...obj({
       job: str,
-      ...Object.fromEntries(FIELDS.map(f => [f, { type: ['string', 'null'], enum: [...ANSWERS[f], null] }])),
+      ...Object.fromEntries(FIELDS.map(f => [f, { anyOf: [{ type: 'string', enum: [...ANSWERS[f]] }, { type: 'null' }] }])),
       words: { type: ['string', 'null'] },
     }, `Step ${FIT}: record the founder's answers about one job's fit, as soon as they give each one; pass null for what was not answered this turn. `
       + FIELDS.map(f => `${f}: ${QUESTIONS[f].ask} ${Object.entries(QUESTIONS[f].values).map(([k, v]) => `${k} = ${v}`).join('; ')}.`).join(' ')

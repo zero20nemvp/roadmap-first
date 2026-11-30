@@ -5,6 +5,18 @@ import { check } from '../web/report.ts'
 import { renderRoadmap } from '../web/roadmap.ts'
 import { apply, CUT_SCHEMA, CUT_SYSTEM, cutPrompt, DONE, emptyWall, FIT, FEATURES, fromCut, gaps, GROUND_ZERO, jobFit, live, migrate, settle, summary, SYSTEM, toReport, TOOLS, trash, untrash } from './coach.ts'
 
+test('every enum in a tool schema matches its declared type, or the API refuses every turn', () => {
+  const walk = (n: any, at: string) => {
+    if (!n || typeof n !== 'object') return
+    if (Array.isArray(n.enum)) {
+      assert.equal(typeof n.type, 'string', `${at}: an enum needs one type; write a nullable one as anyOf`)
+      for (const v of n.enum) assert.equal(typeof v, n.type === 'integer' ? 'number' : n.type, `${at}: ${v} is not a ${n.type}`)
+    }
+    for (const [k, v] of Object.entries(n)) if (k !== 'enum') walk(v, `${at}.${k}`)
+  }
+  for (const t of TOOLS) walk(t.input_schema, t.name)
+})
+
 test('the end of a conversation renders as the roadmap website, in v2 words only', () => {
   const template = readFileSync(new URL('../web/roadmap.template.html', import.meta.url), 'utf8')
   assert.doesNotMatch(template, /stage 1|pieces/i)
