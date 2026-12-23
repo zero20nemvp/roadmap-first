@@ -8,6 +8,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import Anthropic from '@anthropic-ai/sdk'
+import { answerer, costOf } from './ai.ts'
 import nodemailer from 'nodemailer'
 import type { Report } from '../web/report.ts'
 import { renderRoadmap } from '../web/roadmap.ts'
@@ -21,7 +22,10 @@ import { admit, contactOf, type Contact, isMember, isTeam, joins, owns, recipien
 const here = dirname(fileURLToPath(import.meta.url))
 const DATA = process.env.DATA_DIR ?? join(here, 'data')
 const PORT = Number(process.env.PORT ?? 3000)
-const MODEL = 'claude-opus-5-5'
+const AI = answerer('claude-opus-5-5')
+const MODEL = AI.model
+// what only Claude's own service knows: another model to fall back on
+const CLAUDE_ONLY = AI.other ? {} : { betas: ['server-side-fallback-2026-07-01' as const], fallbacks: 'default' as const }
 const ADMIN_KEY = process.env.ADMIN_KEY ?? ''
 const DAILY_USD = Number(process.env.DAILY_USD ?? 40)
 const MAX_TURNS = 80
@@ -47,7 +51,7 @@ const BOOKING_LINK = process.env.BOOKING_LINK ?? ''
 const COACH_NAME = process.env.COACH_NAME ?? BRAND.name
 
 for (const d of ['sessions', 'intakes', 'plans', 'usage', 'mail']) mkdirSync(join(DATA, d), { recursive: true })
-const client = new Anthropic()
+const client = new Anthropic(AI.options)
 const accounts = auth(DATA)
 const page = brandPage(readFileSync(join(here, 'public', 'index.html'), 'utf8'), BRAND, COACH_NAME)
 // The kiosk kit (~/Code/kits/kiosk-pattern), vendored beside the page
@@ -106,9 +110,7 @@ const today = () => new Date().toISOString().slice(0, 10)
 const usagePath = () => join(DATA, 'usage', `${today()}.json`)
 const spent = (): number => existsSync(usagePath()) ? JSON.parse(readFileSync(usagePath(), 'utf8')).usd : 0
 const spend = (usd: number) => writeFileSync(usagePath(), JSON.stringify({ usd: spent() + usd }))
-const cost = (u: Anthropic.Beta.BetaUsage) =>
-  u.input_tokens * PRICE.input + u.output_tokens * PRICE.output +
-  (u.cache_creation_input_tokens ?? 0) * PRICE.cacheWrite + (u.cache_read_input_tokens ?? 0) * PRICE.cacheRead
+const cost = (u: Anthropic.Beta.BetaUsage) => costOf(u, PRICE)
 
 const created = new Map<string, number[]>()
 /** New conversations are counted per browser (its id from the page), with a looser ceiling per IP. */
@@ -192,8 +194,7 @@ async function cutPlan(s: Session): Promise<Report | null> {
       model: MODEL,
       max_tokens: 16000,
       output_config: { effort: 'medium', format: { type: 'json_schema', schema: CUT_SCHEMA } },
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
+      ...CLAUDE_ONLY,
       system: CUT_SYSTEM,
       messages,
     }).finalMessage()
@@ -311,8 +312,7 @@ async function turn(s: Session, text: string, send: (event: object) => void, who
       model: MODEL,
       max_tokens: 16000,
       output_config: { effort: 'medium' },
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
+      ...CLAUDE_ONLY,
       cache_control: { type: 'ephemeral' },
       system: isTeam(s) ? SYSTEM + TEAM_NOTE : SYSTEM,
       tools: TOOLS,

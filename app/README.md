@@ -87,7 +87,7 @@ Each coach wears one brand and does exactly the same things (AX-ROADMAP-FIRST-00
 - **Container:** `roadmap-coach` on the Hetzner host (`ssh hetzner`), Ubuntu 24.04, Node 24, user `coach`.
 - **Code:** `/opt/roadmap-coach/{app,web}`. Data: `/var/lib/roadmap-coach/data/{sessions,intakes,plans,mail,usage}`.
 - **Service:** `systemctl status roadmap-coach`; logs with `journalctl -u roadmap-coach`.
-- **Settings:** `/etc/roadmap-coach.env` (mode 600): `ANTHROPIC_API_KEY`, `ADMIN_KEY`, `DAILY_USD`, `DATA_DIR`, `PORT`, and the email settings above.
+- **Settings:** `/etc/roadmap-coach.env` (mode 600): `ANTHROPIC_API_KEY`, `ADMIN_KEY`, `DAILY_USD`, `DATA_DIR`, `PORT`, and the email settings above. For another company to answer in Claude's place: `AI_BASE_URL` (a service that speaks the Messages format, such as `https://openrouter.ai/api`), `AI_API_KEY` and `AI_MODEL`, all three or none.
 - **Proxy:** the host's Caddy, `/etc/caddy/roadmap-coach.caddy` (imported from the Caddyfile), with `flush_interval -1` so replies stream.
 
 Ship a change with `app/deploy.sh` from the repo root.
